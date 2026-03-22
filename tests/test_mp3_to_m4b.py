@@ -1,9 +1,10 @@
+import json
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from unittest.mock import patch
-from mp3_to_m4b import find_existing_m4b, prompt_delete_mp3s
+from mp3_to_m4b import find_existing_m4b, prompt_delete_mp3s, read_metadata_json
 
 
 def test_find_existing_m4b_returns_none_when_absent(tmp_book_dir):
@@ -71,10 +72,6 @@ def test_force_flag_is_false_by_default():
     parser = build_parser()
     args = parser.parse_args(['/some/folder'])
     assert args.force is False
-
-
-import json
-from mp3_to_m4b import read_metadata_json
 
 
 def _write_metadata(folder, data):
@@ -151,3 +148,13 @@ def test_read_metadata_json_returns_partial_when_title_missing(tmp_path):
     title, artist = read_metadata_json(str(tmp_path))
     assert title is None
     assert artist == "Ben Coes"
+
+
+def test_read_metadata_json_folder_wins_over_parent(tmp_path):
+    child = tmp_path / "CD 1"
+    child.mkdir()
+    _write_metadata(str(tmp_path), {"title": "Parent Title", "authors": ["Parent Author"]})
+    _write_metadata(str(child), {"title": "Child Title", "authors": ["Child Author"]})
+    title, artist = read_metadata_json(str(child))
+    assert title == "Child Title"
+    assert artist == "Child Author"

@@ -38,6 +38,8 @@ def read_metadata_json(folder: str) -> tuple[str | None, str | None]:
     Checks {folder}/metadata.json first, then one level up.
     Returns (title, artist) — either may be None if missing/invalid.
     """
+    folder = os.path.normpath(folder)
+
     def _parse(path: str) -> tuple[str | None, str | None]:
         try:
             with open(path) as f:
@@ -46,8 +48,8 @@ def read_metadata_json(folder: str) -> tuple[str | None, str | None]:
             return None, None
 
         raw_title = data.get('title')
-        title = raw_title.strip() if isinstance(raw_title, str) else None
-        title = title if title else None
+        stripped_title = raw_title.strip() if isinstance(raw_title, str) else ''
+        title = stripped_title or None
 
         authors = data.get('authors')
         artist = None
