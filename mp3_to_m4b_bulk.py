@@ -26,6 +26,7 @@ from mp3_to_m4b import (
     convert,
     find_existing_m4b,
     prompt_delete_mp3s,
+    read_metadata_json,
 )
 
 AUDIOBOOKS_ROOT = "/srv/75ee9998-7bc6-483d-bab0-171ff2afd719/media/audiobooks"
@@ -180,7 +181,17 @@ def main():
     failed = []
 
     for idx, job in enumerate(jobs, 1):
-        artist, title = infer_metadata(job['folder'], root)
+        meta_title, meta_artist = read_metadata_json(job['folder'])
+        path_artist, path_title = infer_metadata(job['folder'], root)
+        artist = meta_artist or path_artist
+        title  = meta_title  or path_title
+        if meta_title or meta_artist:
+            meta_src = []
+            if meta_title:
+                meta_src.append(f"Title: {title}")
+            if meta_artist:
+                meta_src.append(f"Artist: {artist}")
+            print(f"  [meta] {' | '.join(meta_src)}")
         file_count = len(job['files'])
         job_type = 'CD-merge' if job['type'] == 'B' else 'direct'
         safe_artist = artist.replace('/', '-')

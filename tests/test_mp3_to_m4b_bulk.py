@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from mp3_to_m4b_bulk import is_cd_folder, infer_metadata, discover_jobs
+from mp3_to_m4b import read_metadata_json
 
 
 # --- is_cd_folder ---
@@ -90,3 +91,55 @@ def test_discover_jobs_type_b_files_ordered_by_disc_then_filename(tmp_audiobooks
     cd1_idx = next(i for i, f in enumerate(files) if 'cd1' in f.lower())
     cd2_idx = next(i for i, f in enumerate(files) if 'cd2' in f.lower())
     assert cd1_idx < cd2_idx
+
+
+# --- metadata resolution (mirrors main() logic) ---
+
+def test_metadata_json_takes_precedence_over_path_inference(tmp_path):
+    """Authors in metadata.json differ from folder name — metadata wins."""
+    import json
+    folder = str(tmp_path / 'Dean Koontz' / 'Watchers')
+    os.makedirs(folder)
+    with open(os.path.join(folder, 'metadata.json'), 'w') as f:
+        json.dump({"title": "Watchers", "authors": ["Dean R. Koontz"]}, f)
+
+    meta_title, meta_artist = read_metadata_json(folder)
+    path_artist, path_title = infer_metadata(folder, str(tmp_path))
+
+    artist = meta_artist or path_artist
+    title  = meta_title  or path_title
+
+    assert title == "Watchers"
+    assert artist == "Dean R. Koontz"   # metadata value, not path "Dean Koontz"
+
+
+def test_path_inference_used_when_no_metadata_json(tmp_path):
+    folder = str(tmp_path / 'Dean Koontz' / 'Watchers')
+    os.makedirs(folder)
+
+    meta_title, meta_artist = read_metadata_json(folder)
+    path_artist, path_title = infer_metadata(folder, str(tmp_path))
+
+    artist = meta_artist or path_artist
+    title  = meta_title  or path_title
+
+    assert title == "Watchers"
+    assert artist == "Dean Koontz"
+
+
+def test_partial_metadata_falls_back_per_field(tmp_path):
+    """If metadata has title but no authors, artist falls back to path."""
+    import json
+    folder = str(tmp_path / 'Dean Koontz' / 'Watchers')
+    os.makedirs(folder)
+    with open(os.path.join(folder, 'metadata.json'), 'w') as f:
+        json.dump({"title": "Watchers Annotated Edition", "authors": []}, f)
+
+    meta_title, meta_artist = read_metadata_json(folder)
+    path_artist, path_title = infer_metadata(folder, str(tmp_path))
+
+    artist = meta_artist or path_artist
+    title  = meta_title  or path_title
+
+    assert title == "Watchers Annotated Edition"  # from metadata
+    assert artist == "Dean Koontz"                # from path fallback
