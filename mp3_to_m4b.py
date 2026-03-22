@@ -15,6 +15,7 @@ import sys
 import argparse
 import tempfile
 import shutil
+import json
 
 
 def prompt(label: str, default: str) -> str:
@@ -28,6 +29,44 @@ def find_existing_m4b(folder: str) -> str | None:
         if f.lower().endswith('.m4b'):
             return os.path.join(folder, f)
     return None
+
+
+def read_metadata_json(folder: str) -> tuple[str | None, str | None]:
+    """
+    Read title and artist from AudioBookShelf metadata.json.
+
+    Checks {folder}/metadata.json first, then one level up.
+    Returns (title, artist) — either may be None if missing/invalid.
+    """
+    def _parse(path: str) -> tuple[str | None, str | None]:
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return None, None
+
+        raw_title = data.get('title')
+        title = raw_title.strip() if isinstance(raw_title, str) else None
+        title = title if title else None
+
+        authors = data.get('authors')
+        artist = None
+        if isinstance(authors, list) and authors:
+            first = authors[0]
+            stripped = first.strip() if isinstance(first, str) else ''
+            artist = stripped if stripped else None
+
+        return title, artist
+
+    candidate = os.path.join(folder, 'metadata.json')
+    if os.path.isfile(candidate):
+        return _parse(candidate)
+
+    parent_candidate = os.path.join(os.path.dirname(folder), 'metadata.json')
+    if os.path.isfile(parent_candidate):
+        return _parse(parent_candidate)
+
+    return None, None
 
 
 def prompt_delete_mp3s(files: list[str]) -> None:

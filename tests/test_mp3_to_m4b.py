@@ -71,3 +71,83 @@ def test_force_flag_is_false_by_default():
     parser = build_parser()
     args = parser.parse_args(['/some/folder'])
     assert args.force is False
+
+
+import json
+from mp3_to_m4b import read_metadata_json
+
+
+def _write_metadata(folder, data):
+    with open(os.path.join(folder, 'metadata.json'), 'w') as f:
+        json.dump(data, f)
+
+
+def test_read_metadata_json_returns_title_and_artist(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "The Last Refuge", "authors": ["Ben Coes"]})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title == "The Last Refuge"
+    assert artist == "Ben Coes"
+
+
+def test_read_metadata_json_returns_none_none_when_absent(tmp_path):
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title is None
+    assert artist is None
+
+
+def test_read_metadata_json_falls_back_to_parent(tmp_path):
+    child = tmp_path / "CD 1"
+    child.mkdir()
+    _write_metadata(str(tmp_path), {"title": "Night Watch", "authors": ["Terry Pratchett"]})
+    title, artist = read_metadata_json(str(child))
+    assert title == "Night Watch"
+    assert artist == "Terry Pratchett"
+
+
+def test_read_metadata_json_returns_first_author_only(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "Book", "authors": ["Author A", "Author B"]})
+    _, artist = read_metadata_json(str(tmp_path))
+    assert artist == "Author A"
+
+
+def test_read_metadata_json_returns_none_artist_when_authors_empty(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "Book", "authors": []})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title == "Book"
+    assert artist is None
+
+
+def test_read_metadata_json_returns_none_artist_when_authors_not_a_list(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "Book", "authors": "Ben Coes"})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title == "Book"
+    assert artist is None
+
+
+def test_read_metadata_json_strips_whitespace(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "  Book  ", "authors": ["  Ben Coes  "]})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title == "Book"
+    assert artist == "Ben Coes"
+
+
+def test_read_metadata_json_returns_none_for_whitespace_only_title(tmp_path):
+    _write_metadata(str(tmp_path), {"title": "   ", "authors": ["Ben Coes"]})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title is None
+    assert artist == "Ben Coes"
+
+
+def test_read_metadata_json_returns_none_for_malformed_json(tmp_path):
+    with open(os.path.join(str(tmp_path), 'metadata.json'), 'w') as f:
+        f.write("not valid json {{{")
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title is None
+    assert artist is None
+
+
+def test_read_metadata_json_returns_partial_when_title_missing(tmp_path):
+    _write_metadata(str(tmp_path), {"authors": ["Ben Coes"]})
+    title, artist = read_metadata_json(str(tmp_path))
+    assert title is None
+    assert artist == "Ben Coes"
