@@ -185,13 +185,6 @@ def main():
         path_artist, path_title = infer_metadata(job['folder'], root)
         artist = meta_artist or path_artist
         title  = meta_title  or path_title
-        if meta_title or meta_artist:
-            meta_src = []
-            if meta_title:
-                meta_src.append(f"Title: {title}")
-            if meta_artist:
-                meta_src.append(f"Artist: {artist}")
-            print(f"  [meta] {' | '.join(meta_src)}")
         file_count = len(job['files'])
         job_type = 'CD-merge' if job['type'] == 'B' else 'direct'
         safe_artist = artist.replace('/', '-')
@@ -199,6 +192,13 @@ def main():
         output_name = f"{safe_artist} - {safe_title}.m4b"
 
         print(f"[{idx}/{len(jobs)}] {artist} — {title}")
+        if meta_title or meta_artist:
+            meta_src = []
+            if meta_title:
+                meta_src.append(f"Title: {title}")
+            if meta_artist:
+                meta_src.append(f"Artist: {artist}")
+            print(f"  [meta] {' | '.join(meta_src)}")
         print(f"  Type:   {job_type} ({file_count} MP3s)")
         print(f"  Folder: {job['folder']}")
         print(f"  Output: {output_name}")
