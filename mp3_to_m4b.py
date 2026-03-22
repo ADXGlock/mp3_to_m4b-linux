@@ -189,8 +189,10 @@ def main():
 
     # Prompt user — skip prompt if flag was passed
     print("\n--- Audiobook Info ---")
-    title  = args.title  or prompt("Title", folder_name)
-    artist = args.artist or prompt("Artist", parent_name)
+    meta_title, meta_artist = read_metadata_json(folder)
+
+    title  = args.title  or prompt("Title",  meta_title  or folder_name)
+    artist = args.artist or prompt("Artist", meta_artist or parent_name)
 
     # Find and sort MP3s
     files = sorted([
